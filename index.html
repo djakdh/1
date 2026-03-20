@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>农业大棚智能巡检监测系统 - 实时监测</title>
+  <style>
+    /* 全局样式 */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: "微软雅黑", Arial, sans-serif; 
+      background-color: #f0f8ff; /* 浅蓝底色 */
+      color: #333;
+      padding: 20px;
+    }
+    .container { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      background: #fff;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.05);
+    }
+
+    /* 顶部标题区域 */
+    .header { text-align: center; margin-bottom: 30px; }
+    .main-title { 
+      font-size: 28px; 
+      font-weight: bold; 
+      color: #2c3e50;
+      margin-bottom: 8px;
+    }
+    .sub-title { 
+      font-size: 14px; 
+      color: #7f8c8d; 
+    }
+    .nav-buttons { 
+      margin-top: 20px; 
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .nav-btn { 
+      padding: 8px 20px; 
+      background-color: #3498db; /* 蓝色按钮 */
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .nav-btn.active { background-color: #2980b9; }
+    .nav-btn:hover { background-color: #2980b9; }
+
+    /* 仪表盘卡片布局 */
+    .dashboard { 
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .data-card { 
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .card-title { 
+      font-size: 18px; 
+      color: #555; 
+      margin-bottom: 10px;
+    }
+    .card-value { 
+      font-size: 32px; 
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    /* 状态色规则 */
+    .status-normal { color: #27ae60; } /* 绿色-正常 */
+    .status-warning { color: #f39c12; } /* 黄色-警告 */
+    .status-danger { color: #e74c3c; } /* 红色-危险 */
+    .status-gray { color: #95a5a6; } /* 灰色-未绑定/无数据 */
+
+    /* 小车状态区域 */
+    .car-status-section { 
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-top: 30px;
+    }
+    .car-status-title { 
+      font-size: 20px; 
+      font-weight: bold; 
+      color: #2c3e50;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .car-status-grid { 
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+    .car-status-item { 
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .car-status-label { font-size: 16px; color: #555; }
+    .car-status-value { font-size: 16px; font-weight: bold; }
+
+    /* 响应式适配 */
+    @media (max-width: 768px) {
+      .main-title { font-size: 24px; }
+      .card-value { font-size: 28px; }
+      .nav-buttons { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部标题区域 -->
+    <div class="header">
+      <h1 class="main-title">农业大棚智能巡检监测系统</h1>
+      <p class="sub-title">智慧农业 | 环境监测 | 安全预警</p>
+      <div class="nav-buttons">
+        <button class="nav-btn active" onclick="window.location.href='index.html'">实时监测</button>
+        <button class="nav-btn" onclick="window.location.href='history.html'">历史数据</button>
+        <button class="nav-btn" onclick="window.location.href='bind.html'">pH传感器绑定</button>
+      </div>
+    </div>
+
+    <!-- 环境数据仪表盘 -->
+    <div class="dashboard">
+      <!-- 温度卡片 -->
+      <div class="data-card">
+        <div class="card-title">温度</div>
+        <div class="card-value" id="temp-value">--</div>
+        <div class="card-unit">℃</div>
+      </div>
+      <!-- 湿度卡片 -->
+      <div class="data-card">
+        <div class="card-title">湿度</div>
+        <div class="card-value" id="humi-value">--</div>
+        <div class="card-unit">%</div>
+      </div>
+      <!-- 光照强度卡片 -->
+      <div class="data-card">
+        <div class="card-title">光照强度</div>
+        <div class="card-value status-normal" id="light-value">--</div>
+      </div>
+      <!-- 雨滴状态卡片 -->
+      <div class="data-card">
+        <div class="card-title">雨滴状态</div>
+        <div class="card-value" id="rain-value">--</div>
+      </div>
+      <!-- 烟雾浓度卡片 -->
+      <div class="data-card">
+        <div class="card-title">烟雾浓度</div>
+        <div class="card-value" id="smoke-value">--</div>
+      </div>
+      <!-- 环境声音卡片 -->
+      <div class="data-card">
+        <div class="card-title">环境声音</div>
+        <div class="card-value status-normal" id="sound-value">--</div>
+      </div>
+      <!-- pH值卡片 -->
+      <div class="data-card">
+        <div class="card-title">土壤/水质pH值</div>
+        <div class="card-value" id="ph-value">未绑定pH传感器</div>
+      </div>
+    </div>
+
+    <!-- 小车运行状态 -->
+    <div class="car-status-section">
+      <h2 class="car-status-title">小车运行状态</h2>
+      <div class="car-status-grid">
+        <div class="car-status-item">
+          <span class="car-status-label">有人靠近：</span>
+          <span class="car-status-value" id="has-person-value">--</span>
+        </div>
+        <div class="car-status-item">
+          <span class="car-status-label">障碍物距离：</span>
+          <span class="car-status-value" id="distance-value">-- cm</span>
+        </div>
+        <div class="car-status-item">
+          <span class="car-status-label">小车状态：</span>
+          <span class="car-status-value" id="car-status-value">--</span>
+        </div>
+        <div class="car-status-item">
+          <span class="car-status-label">倾斜状态：</span>
+          <span class="car-status-value" id="tilt-value">--</span>
+        </div>
+        <div class="car-status-item">
+          <span class="car-status-label">震动状态：</span>
+          <span class="car-status-value" id="shake-value">--</span>
+        </div>
+        <div class="car-status-item">
+          <span class="car-status-label">整体报警状态：</span>
+          <span class="car-status-value" id="alarm-value">--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+  <script>
+    // 状态色配置
+    const STATUS = {
+      NORMAL: 'status-normal',
+      WARNING: 'status-warning',
+      DANGER: 'status-danger',
+      GRAY: 'status-gray'
+    };
+
+    // 清除元素所有状态类
+    function clearStatusClass(element) {
+      element.classList.remove(STATUS.NORMAL, STATUS.WARNING, STATUS.DANGER, STATUS.GRAY);
+    }
+
+    // 刷新实时数据
+    function refreshRealTimeData() {
+      fetch('http://localhost:5000/data')
+        .then(res => res.json())
+        .then(data => {
+          // 1. 温度处理（≤35绿，35-40黄，>40红）
+          const tempEle = document.getElementById('temp-value');
+          if (data.temp !== undefined) {
+            tempEle.textContent = data.temp.toFixed(1);
+            clearStatusClass(tempEle);
+            if (data.temp <= 35) tempEle.classList.add(STATUS.NORMAL);
+            else if (data.temp <= 40) tempEle.classList.add(STATUS.WARNING);
+            else tempEle.classList.add(STATUS.DANGER);
+          } else {
+            tempEle.textContent = '--';
+            clearStatusClass(tempEle);
+            tempEle.classList.add(STATUS.GRAY);
+          }
+
+          // 2. 湿度处理（40-80绿，其他黄）
+          const humiEle = document.getElementById('humi-value');
+          if (data.humi !== undefined) {
+            humiEle.textContent = data.humi.toFixed(1);
+            clearStatusClass(humiEle);
+            if (data.humi >= 40 && data.humi <= 80) humiEle.classList.add(STATUS.NORMAL);
+            else humiEle.classList.add(STATUS.WARNING);
+          } else {
+            humiEle.textContent = '--';
+            clearStatusClass(humiEle);
+            humiEle.classList.add(STATUS.GRAY);
+          }
+
+          // 3. 光照强度（全部绿色）
+          const lightEle = document.getElementById('light-value');
+          if (data.light !== undefined) {
+            lightEle.textContent = data.light;
+            clearStatusClass(lightEle);
+            lightEle.classList.add(STATUS.NORMAL);
+          } else {
+            lightEle.textContent = '--';
+            clearStatusClass(lightEle);
+            lightEle.classList.add(STATUS.GRAY);
+          }
+
+          // 4. 雨滴状态（无雨绿，有雨黄）
+          const rainEle = document.getElementById('rain-value');
+          if (data.rain !== undefined) {
+            const rainText = data.rain === 1 ? '有雨' : '无雨';
+            rainEle.textContent = rainText;
+            clearStatusClass(rainEle);
+            rainEle.classList.add(data.rain === 1 ? STATUS.WARNING : STATUS.NORMAL);
+          } else {
+            rainEle.textContent = '--';
+            clearStatusClass(rainEle);
+            rainEle.classList.add(STATUS.GRAY);
+          }
+
+          // 5. 烟雾浓度（≤500绿，>500红）
+          const smokeEle = document.getElementById('smoke-value');
+          if (data.smoke !== undefined) {
+            smokeEle.textContent = data.smoke;
+            clearStatusClass(smokeEle);
+            smokeEle.classList.add(data.smoke <= 500 ? STATUS.NORMAL : STATUS.DANGER);
+          } else {
+            smokeEle.textContent = '--';
+            clearStatusClass(smokeEle);
+            smokeEle.classList.add(STATUS.GRAY);
+          }
+
+          // 6. 环境声音（全部绿色）
+          const soundEle = document.getElementById('sound-value');
+          if (data.sound !== undefined) {
+            soundEle.textContent = data.sound;
+            clearStatusClass(soundEle);
+            soundEle.classList.add(STATUS.NORMAL);
+          } else {
+            soundEle.textContent = '--';
+            clearStatusClass(soundEle);
+            soundEle.classList.add(STATUS.GRAY);
+          }
+
+          // 7. pH值（未绑定灰色，6.5-7.5绿，其他黄）
+          const phEle = document.getElementById('ph-value');
+          if (data.ph_value !== null && data.ph_value !== undefined) {
+            phEle.textContent = data.ph_value.toFixed(1);
+            clearStatusClass(phEle);
+            if (data.ph_value >= 6.5 && data.ph_value <= 7.5) phEle.classList.add(STATUS.NORMAL);
+            else phEle.classList.add(STATUS.WARNING);
+          } else {
+            phEle.textContent = '未绑定pH传感器';
+            clearStatusClass(phEle);
+            phEle.classList.add(STATUS.GRAY);
+          }
+
+          // 8. 小车状态 - 有人靠近
+          const hasPersonEle = document.getElementById('has-person-value');
+          if (data.has_person !== undefined) {
+            hasPersonEle.textContent = data.has_person === 1 ? '是' : '否';
+          } else {
+            hasPersonEle.textContent = '--';
+          }
+
+          // 9. 小车状态 - 障碍物距离
+          const distanceEle = document.getElementById('distance-value');
+          if (data.distance !== undefined) {
+            distanceEle.textContent = `${data.distance.toFixed(1)} cm`;
+          } else {
+            distanceEle.textContent = '-- cm';
+          }
+
+          // 10. 小车状态 - 小车状态（报警中红色）
+          const carStatusEle = document.getElementById('car-status-value');
+          if (data.car_status !== undefined) {
+            carStatusEle.textContent = data.car_status;
+            clearStatusClass(carStatusEle);
+            carStatusEle.classList.add(data.car_status === '报警中' ? STATUS.DANGER : STATUS.NORMAL);
+          } else {
+            carStatusEle.textContent = '--';
+            clearStatusClass(carStatusEle);
+          }
+
+          // 11. 小车状态 - 倾斜状态（倾斜黄色）
+          const tiltEle = document.getElementById('tilt-value');
+          if (data.tilt !== undefined) {
+            const tiltText = data.tilt === 1 ? '倾斜' : '正常';
+            tiltEle.textContent = tiltText;
+            clearStatusClass(tiltEle);
+            tiltEle.classList.add(data.tilt === 1 ? STATUS.WARNING : STATUS.NORMAL);
+          } else {
+            tiltEle.textContent = '--';
+            clearStatusClass(tiltEle);
+          }
+
+          // 12. 小车状态 - 震动状态（震动黄色）
+          const shakeEle = document.getElementById('shake-value');
+          if (data.shake !== undefined) {
+            const shakeText = data.shake === 1 ? '震动' : '正常';
+            shakeEle.textContent = shakeText;
+            clearStatusClass(shakeEle);
+            shakeEle.classList.add(data.shake === 1 ? STATUS.WARNING : STATUS.NORMAL);
+          } else {
+            shakeEle.textContent = '--';
+            clearStatusClass(shakeEle);
+          }
+
+          // 13. 小车状态 - 整体报警（报警中红色）
+          const alarmEle = document.getElementById('alarm-value');
+          if (data.alarm !== undefined) {
+            const alarmText = data.alarm === 1 ? '报警中' : '正常';
+            alarmEle.textContent = alarmText;
+            clearStatusClass(alarmEle);
+            alarmEle.classList.add(data.alarm === 1 ? STATUS.DANGER : STATUS.NORMAL);
+          } else {
+            alarmEle.textContent = '--';
+            clearStatusClass(alarmEle);
+          }
+        })
+        .catch(err => {
+          console.error('数据刷新失败：', err);
+        });
+    }
+
+    // 页面加载后立即刷新，每2秒刷新一次
+    window.onload = function() {
+      refreshRealTimeData();
+      setInterval(refreshRealTimeData, 2000);
+    };
+  </script>
+</body>
+</html>

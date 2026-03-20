@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>农业大棚智能巡检监测系统 - 历史数据</title>
+  <style>
+    /* 全局样式（和实时页一致） */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: "微软雅黑", Arial, sans-serif; 
+      background-color: #f0f8ff;
+      color: #333;
+      padding: 20px;
+    }
+    .container { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      background: #fff;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.05);
+    }
+
+    /* 顶部标题区域 */
+    .header { text-align: center; margin-bottom: 30px; }
+    .main-title { 
+      font-size: 28px; 
+      font-weight: bold; 
+      color: #2c3e50;
+      margin-bottom: 8px;
+    }
+    .sub-title { 
+      font-size: 14px; 
+      color: #7f8c8d; 
+    }
+    .nav-buttons { 
+      margin-top: 20px; 
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .nav-btn { 
+      padding: 8px 20px; 
+      background-color: #3498db;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .nav-btn.active { background-color: #2980b9; }
+    .nav-btn:hover { background-color: #2980b9; }
+
+    /* 图表区域 */
+    .charts-container { 
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+    .chart-card { 
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .chart-title { 
+      font-size: 18px; 
+      font-weight: bold; 
+      color: #2c3e50;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .chart-wrapper { 
+      width: 100%; 
+      height: 400px; 
+    }
+    .no-data { 
+      text-align: center; 
+      font-size: 18px; 
+      color: #95a5a6;
+      padding: 100px 0;
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 768px) {
+      .main-title { font-size: 24px; }
+      .chart-wrapper { height: 300px; }
+      .nav-buttons { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部标题区域 -->
+    <div class="header">
+      <h1 class="main-title">农业大棚智能巡检监测系统</h1>
+      <p class="sub-title">智慧农业 | 环境监测 | 安全预警</p>
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="window.location.href='index.html'">实时监测</button>
+        <button class="nav-btn active" onclick="window.location.href='history.html'">历史数据</button>
+        <button class="nav-btn" onclick="window.location.href='bind.html'">pH传感器绑定</button>
+      </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="charts-container">
+      <!-- 温度&湿度曲线 -->
+      <div class="chart-card">
+        <h2 class="chart-title">温度 & 湿度 历史变化曲线</h2>
+        <div class="chart-wrapper" id="tempHumiChart"></div>
+      </div>
+
+      <!-- pH值曲线 -->
+      <div class="chart-card">
+        <h2 class="chart-title">pH值 历史变化曲线</h2>
+        <div class="chart-wrapper" id="phChart">
+          <div class="no-data">暂无pH传感器数据</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+  <script>
+    // 初始化图表
+    function initCharts() {
+      // 1. 温度&湿度图表
+      const tempHumiChart = echarts.init(document.getElementById('tempHumiChart'));
+      // 2. pH值图表
+      const phChart = echarts.init(document.getElementById('phChart'));
+
+      // 获取历史数据
+      fetch('http://localhost:5000/history_data')
+        .then(res => res.json())
+        .then(historyData => {
+          // 处理温度&湿度数据
+          if (historyData.length > 0) {
+            const xAxisData = historyData.map(item => item.time);
+            const tempData = historyData.map(item => item.temp);
+            const humiData = historyData.map(item => item.humi);
+
+            // 温度&湿度图表配置
+            tempHumiChart.setOption({
+              tooltip: { trigger: 'axis' },
+              legend: { data: ['温度(℃)', '湿度(%)'], top: 0 },
+              grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+              xAxis: { type: 'category', boundaryGap: false, data: xAxisData },
+              yAxis: { type: 'value' },
+              series: [
+                { name: '温度(℃)', type: 'line', smooth: true, data: tempData, color: '#e74c3c' },
+                { name: '湿度(%)', type: 'line', smooth: true, data: humiData, color: '#3498db' }
+              ]
+            });
+          } else {
+            tempHumiChart.setOption({
+              title: { text: '暂无历史数据', left: 'center', top: '50%' }
+            });
+          }
+
+          // 处理pH值数据
+          const phDataList = historyData.filter(item => item.ph_value !== null && item.ph_value !== undefined);
+          if (phDataList.length > 0) {
+            const xAxisData = phDataList.map(item => item.time);
+            const phData = phDataList.map(item => item.ph_value);
+
+            // 隐藏无数据提示，显示图表
+            document.querySelector('.no-data').style.display = 'none';
+            // pH值图表配置
+            phChart.setOption({
+              tooltip: { trigger: 'axis' },
+              legend: { data: ['pH值'], top: 0 },
+              grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+              xAxis: { type: 'category', boundaryGap: false, data: xAxisData },
+              yAxis: { type: 'value', min: 4, max: 10 },
+              series: [
+                { name: 'pH值', type: 'line', smooth: true, data: phData, color: '#27ae60' }
+              ]
+            });
+          }
+        })
+        .catch(err => {
+          console.error('获取历史数据失败：', err);
+          tempHumiChart.setOption({
+            title: { text: '数据加载失败', left: 'center', top: '50%' }
+          });
+        });
+
+      // 窗口大小变化时自适应图表
+      window.addEventListener('resize', function() {
+        tempHumiChart.resize();
+        phChart.resize();
+      });
+    }
+
+    // 页面加载后初始化图表
+    window.onload = initCharts;
+  </script>
+</body>
+</html>
